@@ -28,7 +28,10 @@ export function parseSpecs(value: unknown): Spec[] {
   return value
     .filter(
       (s): s is Spec =>
-        !!s && typeof s === "object" && typeof (s as Spec).label === "string" && typeof (s as Spec).value === "string",
+        !!s &&
+        typeof s === "object" &&
+        typeof (s as Spec).label === "string" &&
+        typeof (s as Spec).value === "string",
     )
     .map((s) => ({ label: s.label, value: s.value }));
 }

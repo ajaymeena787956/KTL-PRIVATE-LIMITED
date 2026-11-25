@@ -19,7 +19,11 @@ export const getPaymentConfig = createServerFn({ method: "GET" }).handler(async 
 });
 
 const createSchema = z.object({
-  orderRef: z.string().trim().toUpperCase().regex(/^KTL-\d{6}-[A-F0-9]{6}$/, "Invalid order reference"),
+  orderRef: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^KTL-(?:\d{6}|\d{14})-[A-F0-9]{6}$/, "Invalid order reference"),
   phone: z.string().trim().min(10).max(20),
 });
 
@@ -27,7 +31,10 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
   .inputValidator((input: z.input<typeof createSchema>) => createSchema.parse(input))
   .handler(async ({ data }) => {
     const keys = getKeys();
-    if (!keys) throw new Error("Online payment is not set up yet. Please use the UPI QR option or contact support.");
+    if (!keys)
+      throw new Error(
+        "Online payment is not set up yet. Please use the UPI QR option or contact support.",
+      );
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const phone = normalizeIndianMobile(data.phone);
@@ -42,7 +49,11 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
     if (order.payment_method !== "razorpay") throw new Error("This booking uses QR payment.");
     if (order.payment_status === "paid") throw new Error("This booking is already paid.");
 
-    const amount = toPaise(order.booking_amount);
+    const payableAmount =
+      order.order_type === "purchase" ? order.total_amount : order.booking_amount;
+    if (payableAmount == null || Number(payableAmount) <= 0)
+      throw new Error("Invalid order payment amount.");
+    const amount = toPaise(Number(payableAmount));
     let razorpayOrderId = order.razorpay_order_id;
 
     if (!razorpayOrderId) {
@@ -61,7 +72,9 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
       });
       if (!res.ok) {
         console.error("Razorpay order creation failed", res.status, await res.text());
-        throw new Error("Could not start the online payment. Please try again or use the UPI QR option.");
+        throw new Error(
+          "Could not start the online payment. Please try again or use the UPI QR option.",
+        );
       }
       const rzp = (await res.json()) as { id: string };
       razorpayOrderId = rzp.id;
@@ -103,13 +116,19 @@ export const verifyRazorpayPayment = createServerFn({ method: "POST" })
       data.razorpay_signature,
       keys.keySecret,
     );
-    if (!genuine) throw new Error("Payment could not be verified. If money was deducted, contact support with your order reference.");
+    if (!genuine)
+      throw new Error(
+        "Payment could not be verified. If money was deducted, contact support with your order reference.",
+      );
 
     // Confirm the payment state directly with Razorpay before touching the order.
     const res = await fetch(`${RAZORPAY_API}/payments/${data.razorpay_payment_id}`, {
       headers: { Authorization: razorpayAuthHeader(keys.keyId, keys.keySecret) },
     });
-    if (!res.ok) throw new Error("Could not confirm payment status. We will update your booking once Razorpay confirms it.");
+    if (!res.ok)
+      throw new Error(
+        "Could not confirm payment status. We will update your booking once Razorpay confirms it.",
+      );
     const payment = (await res.json()) as {
       id: string;
       order_id: string | null;
@@ -117,7 +136,8 @@ export const verifyRazorpayPayment = createServerFn({ method: "POST" })
       currency: string;
       status: string;
     };
-    if (payment.order_id !== data.razorpay_order_id) throw new Error("Payment does not match this booking.");
+    if (payment.order_id !== data.razorpay_order_id)
+      throw new Error("Payment does not match this booking.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { syncPaymentToOrder } = await import("./payment-sync.server");

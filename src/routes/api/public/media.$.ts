@@ -9,7 +9,10 @@ export const Route = createFileRoute("/api/public/media/$")({
     handlers: {
       GET: async ({ params }) => {
         const path = params._splat ?? "";
-        if (!/^(products|store|categories)\/[A-Za-z0-9_\-./]{1,200}$/.test(path) || path.includes("..")) {
+        if (
+          !/^(products|store|categories)\/[A-Za-z0-9_\-./]{1,200}$/.test(path) ||
+          path.includes("..")
+        ) {
           return new Response("Not found", { status: 404 });
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

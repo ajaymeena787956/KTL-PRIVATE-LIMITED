@@ -17,10 +17,12 @@ export function isValidIndianMobile(input: string): boolean {
  * product-specific amount, else the store default, never more than the product price.
  */
 export function effectiveBookingAmount(
+  enabled: boolean,
   price: number,
   productBookingAmount: number | null | undefined,
   storeDefault: number | null | undefined,
-): number {
+): number | null {
+  if (!enabled) return null;
   const base = productBookingAmount ?? storeDefault ?? 0;
   return Math.max(0, Math.min(Number(base), Number(price)));
 }
@@ -61,7 +63,10 @@ export function buildWhatsAppMessage(ctx: WhatsAppContext): string {
   return lines.join("\n");
 }
 
-export function buildWhatsAppUrl(number: string | null | undefined, ctx: WhatsAppContext): string | null {
+export function buildWhatsAppUrl(
+  number: string | null | undefined,
+  ctx: WhatsAppContext,
+): string | null {
   const n = normalizeWhatsAppNumber(number);
   if (!n) return null;
   return `https://wa.me/${n}?text=${encodeURIComponent(buildWhatsAppMessage(ctx))}`;

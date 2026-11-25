@@ -25,18 +25,27 @@ export async function syncPaymentToOrder(
   if (!payment.order_id) return { ok: false, reason: "order_not_found" };
   const { data: order, error } = await admin
     .from("orders")
-    .select("id, order_ref, booking_amount, payment_status, order_status")
+    .select("id, order_ref, booking_amount, total_amount, order_type, payment_status, order_status")
     .eq("razorpay_order_id", payment.order_id)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!order) return { ok: false, reason: "order_not_found" };
-  if (order.payment_status === "paid") return { ok: true, status: "paid", orderRef: order.order_ref };
+  if (order.payment_status === "paid")
+    return { ok: true, status: "paid", orderRef: order.order_ref };
 
   if (payment.status === "captured") {
-    if (payment.amount !== toPaise(order.booking_amount) || payment.currency !== "INR") {
+    const expectedAmount =
+      order.order_type === "purchase" ? order.total_amount : order.booking_amount;
+    if (
+      expectedAmount == null ||
+      payment.amount !== toPaise(Number(expectedAmount)) ||
+      payment.currency !== "INR"
+    ) {
       await admin
         .from("orders")
-        .update({ admin_notes: `Razorpay amount mismatch: received ${payment.amount} ${payment.currency} (payment ${payment.id}).` })
+        .update({
+          admin_notes: `Razorpay amount mismatch: received ${payment.amount} ${payment.currency} (payment ${payment.id}).`,
+        })
         .eq("id", order.id);
       return { ok: false, reason: "amount_mismatch" };
     }

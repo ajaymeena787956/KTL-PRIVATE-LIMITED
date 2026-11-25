@@ -15,4 +15,8 @@ export const productsQuery = (params: { q?: string | undefined; category?: strin
   });
 
 export const productQuery = (slug: string) =>
-  queryOptions({ queryKey: ["product", slug], queryFn: () => getProduct({ data: { slug } }), staleTime: 15_000 });
+  queryOptions({
+    queryKey: ["product", slug],
+    queryFn: () => getProduct({ data: { slug } }),
+    staleTime: 15_000,
+  });

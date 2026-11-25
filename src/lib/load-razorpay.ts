@@ -1,4 +1,11 @@
-declare global { interface Window { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void; on: (e: string, cb: () => void) => void } } }
+declare global {
+  interface Window {
+    Razorpay?: new (opts: Record<string, unknown>) => {
+      open: () => void;
+      on: (e: string, cb: () => void) => void;
+    };
+  }
+}
 export function loadRazorpay(): Promise<boolean> {
   return new Promise((resolve) => {
     if (window.Razorpay) return resolve(true);

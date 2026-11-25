@@ -6,7 +6,13 @@ import { siteQuery } from "@/lib/store.queries";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
-export function SiteLayout({ children, hideFloatingWhatsApp = false }: { children: ReactNode; hideFloatingWhatsApp?: boolean }) {
+export function SiteLayout({
+  children,
+  hideFloatingWhatsApp = false,
+}: {
+  children: ReactNode;
+  hideFloatingWhatsApp?: boolean;
+}) {
   const { data } = useQuery(siteQuery());
   const settings = data?.settings ?? null;
   const categories = data?.categories ?? [];

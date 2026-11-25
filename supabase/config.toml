@@ -1,1 +1,12 @@
-project_id = "pqamdvdibwowlnvqplfk"
+project_id = "vsifjbmwhpabegzqdwyb"
+
+[auth.sms]
+otp_expiry = 300
+max_frequency = "30s"
+
+[auth.rate_limit]
+sms = 5
+token_refresh = 150
+
+[functions.verify-msg91-otp]
+verify_jwt = false

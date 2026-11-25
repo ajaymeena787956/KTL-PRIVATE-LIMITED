@@ -24,7 +24,10 @@ export const Route = createFileRoute("/api/public/razorpay-webhook")({
         }
 
         const entity = event.payload?.payment?.entity;
-        if (!entity || !["payment.captured", "payment.failed", "order.paid"].includes(event.event ?? "")) {
+        if (
+          !entity ||
+          !["payment.captured", "payment.failed", "order.paid"].includes(event.event ?? "")
+        ) {
           return Response.json({ ignored: true });
         }
 

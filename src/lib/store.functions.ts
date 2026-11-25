@@ -14,7 +14,8 @@ function publicClient() {
     global: {
       fetch: (input, init) => {
         const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
+          h.delete("Authorization");
         h.set("apikey", key);
         return fetch(input, { ...init, headers: h });
       },
@@ -29,11 +30,7 @@ function visibleProducts(products: ProductWithCategory[], activeCategoryIds: Set
 }
 
 async function loadCategories(sb: ReturnType<typeof publicClient>): Promise<Category[]> {
-  const { data, error } = await sb
-    .from("categories")
-    .select("*")
-    .order("sort_order")
-    .order("name");
+  const { data, error } = await sb.from("categories").select("*").order("sort_order").order("name");
   if (error) throw new Error(error.message);
 
   const all = data ?? [];
@@ -75,7 +72,8 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async () =>
       .order("created_at", { ascending: false })
       .limit(8),
   ]);
-  for (const r of [offersRes, featuredRes, latestRes]) if (r.error) throw new Error(r.error.message);
+  for (const r of [offersRes, featuredRes, latestRes])
+    if (r.error) throw new Error(r.error.message);
   const ids = new Set(categories.map((c) => c.id));
   return {
     offers: (offersRes.data ?? []) as Offer[],
@@ -106,8 +104,12 @@ export const listProducts = createServerFn({ method: "GET" })
 
     if (data.category) {
       category = categories.find((c) => c.slug === data.category) ?? null;
-      if (!category) return { category: null, products: [] as ProductWithCategory[], notFound: true };
-      const ids = [category.id, ...categories.filter((c) => c.parent_id === category!.id).map((c) => c.id)];
+      if (!category)
+        return { category: null, products: [] as ProductWithCategory[], notFound: true };
+      const ids = [
+        category.id,
+        ...categories.filter((c) => c.parent_id === category!.id).map((c) => c.id),
+      ];
       query = query.in("category_id", ids);
     }
 
@@ -115,17 +117,35 @@ export const listProducts = createServerFn({ method: "GET" })
     const q = (data.q ?? "").replace(/[%,()*\\:."']/g, " ").trim();
     if (q) {
       const like = `%${q}%`;
-      query = query.or(`name.ilike.${like},brand.ilike.${like},model.ilike.${like},short_description.ilike.${like}`);
+      query = query.or(
+        `name.ilike.${like},brand.ilike.${like},model.ilike.${like},short_description.ilike.${like}`,
+      );
     }
 
-    const { data: rows, error } = await query.order("is_featured", { ascending: false }).order("created_at", { ascending: false }).limit(60);
+    const { data: rows, error } = await query
+      .order("is_featured", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(60);
     if (error) throw new Error(error.message);
-    return { category, products: visibleProducts((rows ?? []) as ProductWithCategory[], activeIds), notFound: false };
+    return {
+      category,
+      products: visibleProducts((rows ?? []) as ProductWithCategory[], activeIds),
+      notFound: false,
+    };
   });
 
 export const getProduct = createServerFn({ method: "GET" })
   .inputValidator((input: { slug: string }) =>
-    z.object({ slug: z.string().trim().min(1).max(120).regex(/^[a-z0-9-]+$/) }).parse(input),
+    z
+      .object({
+        slug: z
+          .string()
+          .trim()
+          .min(1)
+          .max(120)
+          .regex(/^[a-z0-9-]+$/),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const sb = publicClient();
@@ -139,7 +159,8 @@ export const getProduct = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     const p = product as ProductWithCategory | null;
-    if (!p || (p.category_id && !activeIds.has(p.category_id))) return { product: null, related: [] };
+    if (!p || (p.category_id && !activeIds.has(p.category_id)))
+      return { product: null, related: [] };
 
     let related: ProductWithCategory[] = [];
     if (p.category_id) {
@@ -152,6 +173,8 @@ export const getProduct = createServerFn({ method: "GET" })
         .limit(4);
       related = (rel ?? []) as ProductWithCategory[];
     }
-    const parent = p.category?.parent_id ? (categories.find((c) => c.id === p.category!.parent_id) ?? null) : null;
+    const parent = p.category?.parent_id
+      ? (categories.find((c) => c.id === p.category!.parent_id) ?? null)
+      : null;
     return { product: p, related, parentCategory: parent };
   });
