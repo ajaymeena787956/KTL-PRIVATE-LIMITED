@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { normalizeIndianMobile } from "./booking";
 import { razorpayAuthHeader, toPaise, verifyCheckoutSignature } from "./razorpay";
@@ -36,16 +37,54 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
         "Online payment is not set up yet. Please use the UPI QR option or contact support.",
       );
 
+    const request = getRequest();
+    const authHeader = request.headers.get("authorization");
+    const token = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const supabaseUrl = process.env["SUPABASE_URL"];
+    const supabaseKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+    if (!token || !supabaseUrl || !supabaseKey)
+      throw new Error("Please sign in to continue with payment.");
+
+    const authRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: supabaseKey },
+    });
+    if (!authRes.ok) throw new Error("Your session is invalid or expired. Please sign in again.");
+    const authUser = (await authRes.json()) as { id?: string };
+    if (!authUser.id) throw new Error("Could not verify your account.");
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const phone = normalizeIndianMobile(data.phone);
+    const { data: profile, error: profileErr } = await supabaseAdmin
+      .from("customer_profiles")
+      .select("phone_normalized,phone_verified_at,account_status")
+      .eq("user_id", authUser.id)
+      .maybeSingle();
+    if (profileErr || !profile || !profile.phone_verified_at || profile.account_status !== "active")
+      throw new Error("An active, phone-verified customer account is required.");
+
+    const verifiedPhone = normalizeIndianMobile(profile.phone_normalized);
     const { data: order, error } = await supabaseAdmin
       .from("orders")
       .select("*")
       .eq("order_ref", data.orderRef)
-      .eq("customer_phone", phone)
       .maybeSingle();
-    if (error) throw new Error("Could not load your booking. Please try again.");
-    if (!order) throw new Error("Booking not found.");
+    if (error) throw new Error("Could not load your order. Please try again.");
+    if (!order) throw new Error("Order not found.");
+
+    if (order.order_type === "purchase") {
+      if (
+        order.user_id !== authUser.id ||
+        normalizeIndianMobile(order.customer_phone) !== verifiedPhone
+      )
+        throw new Error("You are not authorized to pay for this order.");
+    } else if (order.order_type === "booking") {
+      if (
+        normalizeIndianMobile(order.customer_phone) !== verifiedPhone ||
+        (order.user_id != null && order.user_id !== authUser.id)
+      )
+        throw new Error("You are not authorized to pay for this booking.");
+    } else {
+      throw new Error("Unsupported order type.");
+    }
     if (order.payment_method !== "razorpay") throw new Error("This booking uses QR payment.");
     if (order.payment_status === "paid") throw new Error("This booking is already paid.");
 

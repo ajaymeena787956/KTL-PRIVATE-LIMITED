@@ -146,6 +146,13 @@ function CartPage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <h2 className="font-semibold">{item.product?.name || "Product"}</h2>
+                  {Object.entries(item.selected_variant || {})
+                    .filter(([, v]) => v != null && String(v).trim())
+                    .map(([k, v]) => (
+                      <p key={k} className="text-sm text-muted-foreground">
+                        {k}: {String(v)}
+                      </p>
+                    ))}
                   <p>₹{Number(item.product?.price || 0).toFixed(2)}</p>
                   <div className="mt-2 flex items-center gap-3">
                     <button

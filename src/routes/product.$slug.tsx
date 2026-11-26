@@ -74,17 +74,44 @@ function ProductPage() {
   const s = site.settings;
   const [img, setImg] = useState(0);
   const [buyNowQuantity, setBuyNowQuantity] = useState(1);
+  const productSpecs = parseSpecs(p.specifications);
+  const fashionColors = (
+    productSpecs.find((x) => x.label.toLowerCase() === "fashion colors")?.value || ""
+  )
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const fashionSizes = (
+    productSpecs.find((x) => x.label.toLowerCase() === "fashion sizes")?.value || ""
+  )
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const [selectedColor, setSelectedColor] = useState("");
+  const [selectedSize, setSelectedSize] = useState("");
+  const selectedVariant = {
+    ...(selectedColor ? { Color: selectedColor } : {}),
+    ...(selectedSize ? { Size: selectedSize } : {}),
+  };
   const [wishlisted, setWishlisted] = useState(false);
   const [wishlistBusy, setWishlistBusy] = useState(false);
 
   const addProductToCart = async (goToCheckout = false) => {
+    if (fashionColors.length && !selectedColor) {
+      toast.error("Please select a color.");
+      return;
+    }
+    if (fashionSizes.length && !selectedSize) {
+      toast.error("Please select a size.");
+      return;
+    }
     if (goToCheckout) {
       const quantity = Math.min(
         Math.max(1, buyNowQuantity),
         Math.max(1, Number(p.stock_quantity || 1)),
         50,
       );
-      const checkoutUrl = `/checkout?mode=single&productId=${encodeURIComponent(p.id)}&quantity=${quantity}`;
+      const checkoutUrl = `/checkout?mode=single&productId=${encodeURIComponent(p.id)}&quantity=${quantity}&selected_variant=${encodeURIComponent(JSON.stringify(selectedVariant))}`;
 
       const {
         data: { user },
@@ -99,7 +126,7 @@ function ProductPage() {
     }
 
     const { addToCustomerCart } = await import("@/lib/customer-cart");
-    const result = await addToCustomerCart({ productId: p.id, quantity: 1 });
+    const result = await addToCustomerCart({ productId: p.id, quantity: 1, selectedVariant });
 
     if (!result.success) {
       if (result.reason === "login-required") {
@@ -321,6 +348,44 @@ function ProductPage() {
             )}
           </p>
           <p className="text-muted-foreground">{p.short_description}</p>
+          {(fashionColors.length > 0 || fashionSizes.length > 0) && (
+            <div className="space-y-3 rounded-lg border p-3">
+              {fashionColors.length > 0 && (
+                <div className="space-y-1">
+                  <label className="text-sm font-medium">Color *</label>
+                  <select
+                    className="h-11 w-full rounded-md border bg-background px-3"
+                    value={selectedColor}
+                    onChange={(e) => setSelectedColor(e.target.value)}
+                  >
+                    <option value="">Select Color</option>
+                    {fashionColors.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {fashionSizes.length > 0 && (
+                <div className="space-y-1">
+                  <label className="text-sm font-medium">Size *</label>
+                  <select
+                    className="h-11 w-full rounded-md border bg-background px-3"
+                    value={selectedSize}
+                    onChange={(e) => setSelectedSize(e.target.value)}
+                  >
+                    <option value="">Select Size</option>
+                    {fashionSizes.map((z) => (
+                      <option key={z} value={z}>
+                        {z}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
           <div className="mb-3 flex items-center gap-3">
             <label htmlFor="buy-now-quantity" className="text-sm font-medium">
               Buy Now Quantity

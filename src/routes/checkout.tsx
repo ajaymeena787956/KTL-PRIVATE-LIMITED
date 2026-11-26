@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute, redirect, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   getPaymentConfig,
@@ -54,6 +54,16 @@ function CheckoutPage() {
   const singleMode = params.get("mode") === "single";
   const singleProductId = params.get("productId") || "";
   const singleQuantity = Math.min(50, Math.max(1, Number(params.get("quantity") || 1)));
+  const selectedVariantRaw = params.get("selected_variant") || "{}";
+  const selectedVariant = useMemo((): Record<string, string> => {
+    try {
+      const parsed = JSON.parse(selectedVariantRaw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    } catch {
+      return {};
+    }
+    return {};
+  }, [selectedVariantRaw]);
   const [singleQuoteId, setSingleQuoteId] = useState("");
   const [quoteReady, setQuoteReady] = useState(false);
   const [singleProductName, setSingleProductName] = useState("");
@@ -82,7 +92,7 @@ function CheckoutPage() {
       ? await (supabase as any).rpc("get_single_product_checkout_quote", {
           _product_id: singleProductId,
           _quantity: singleQuantity,
-          _selected_variant: {},
+          _selected_variant: selectedVariant,
         })
       : await (supabase as any).rpc("get_purchase_checkout_quote");
     if (error) throw error;
@@ -119,14 +129,20 @@ function CheckoutPage() {
       gst_enabled: Boolean(quote.gst_enabled),
       gst_rate: Number(quote.gst_rate || 0),
     }));
-  }, [singleMode, singleProductId, singleQuantity]);
+  }, [singleMode, singleProductId, singleQuantity, selectedVariant]);
 
   useEffect(() => {
     void (async () => {
       const db = supabase as any;
-      const [{ data: userData }, addressResult, settingsResult] = await Promise.all([
-        supabase.auth.getUser(),
-        db.from("customer_addresses").select("*").order("is_default", { ascending: false }),
+      const { data: userData } = await supabase.auth.getUser();
+      const [addressResult, settingsResult] = await Promise.all([
+        userData.user
+          ? db
+              .from("customer_addresses")
+              .select("*")
+              .eq("user_id", userData.user.id)
+              .order("is_default", { ascending: false })
+          : Promise.resolve({ data: null, error: null }),
         db.from("store_settings").select("*").limit(1).maybeSingle(),
       ]);
 

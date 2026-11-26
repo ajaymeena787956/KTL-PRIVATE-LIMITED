@@ -402,6 +402,8 @@ type PForm = {
   photo_limit: string;
   clothing_size: string;
   clothing_color: string;
+  fashion_colors: string;
+  fashion_sizes: string;
   fabric: string;
   fit: string;
   shoe_size: string;
@@ -431,6 +433,8 @@ const emptyP: PForm = {
   photo_limit: "6",
   clothing_size: "",
   clothing_color: "",
+  fashion_colors: "",
+  fashion_sizes: "",
   fabric: "",
   fit: "",
   shoe_size: "",
@@ -474,6 +478,8 @@ function toForm(p: Product): PForm {
     photo_limit: String(p.photo_limit ?? 6),
     clothing_size: specValue(p.specifications, "Size"),
     clothing_color: specValue(p.specifications, "Color"),
+    fashion_colors: specValue(p.specifications, "Fashion Colors"),
+    fashion_sizes: specValue(p.specifications, "Fashion Sizes"),
     fabric: specValue(p.specifications, "Fabric"),
     fit: specValue(p.specifications, "Fit"),
     shoe_size: specValue(p.specifications, "Shoe Size"),
@@ -490,6 +496,7 @@ function Products() {
   const c = useCategories();
   const refresh = useAll();
   const [editing, setEditing] = useState<PForm | null>(null);
+  const [fashionMode, setFashionMode] = useState(false);
   const [q, setQ] = useState("");
   const list = (p.data ?? []).filter((x) => x.name.toLowerCase().includes(q.toLowerCase()));
   async function patch(id: string, v: Partial<Product>, msg = "Saved") {
@@ -508,6 +515,7 @@ function Products() {
   if (editing)
     return (
       <ProductForm
+        fashionMode={fashionMode}
         initial={editing}
         categories={c.data ?? []}
         onClose={() => {
@@ -519,7 +527,24 @@ function Products() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setEditing({ ...emptyP })}>+ Add product</Button>
+        <Button
+          onClick={() => {
+            setFashionMode(false);
+            setEditing({ ...emptyP });
+          }}
+        >
+          + Add product
+        </Button>
+        \n{" "}
+        <Button
+          variant="outline"
+          onClick={() => {
+            setFashionMode(true);
+            setEditing({ ...emptyP });
+          }}
+        >
+          + Add Fashion & Wear
+        </Button>
         <Input
           className="max-w-xs"
           placeholder="Search products"
@@ -615,10 +640,12 @@ function StockRow({
   );
 }
 function ProductForm({
+  fashionMode = false,
   initial,
   categories,
   onClose,
 }: {
+  fashionMode?: boolean;
   initial: PForm;
   categories: Category[];
   onClose: () => void;
@@ -639,7 +666,7 @@ function ProductForm({
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-  const isClothing = /clothing|apparel|garment|fashion|wear/.test(categoryText);
+  const isClothing = fashionMode || /clothing|apparel|garment|fashion|wear/.test(categoryText);
   const isShoes = /shoe|footwear|sneaker|boot|sandal/.test(categoryText);
   const photoLimit = [1, 4, 5, 6].includes(Number(f.photo_limit)) ? Number(f.photo_limit) : 6;
   const remainingPhotos = Math.max(0, photoLimit - f.images.length);
@@ -688,6 +715,22 @@ function ProductForm({
       if (value.trim()) specificationsMap.set(label.toLowerCase(), { label, value: value.trim() });
       else specificationsMap.delete(label.toLowerCase());
     }
+    const fashionEntries: [string, string][] = [
+      ["Fashion Colors", f.fashion_colors],
+      ["Fashion Sizes", f.fashion_sizes],
+    ];
+    for (const [label, value] of fashionEntries) {
+      if (value.trim())
+        specificationsMap.set(label.toLowerCase(), {
+          label,
+          value: value
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean)
+            .join(", "),
+        });
+      else specificationsMap.delete(label.toLowerCase());
+    }
     const specifications = Array.from(specificationsMap.values());
     const row = {
       name: f.name.trim(),
@@ -733,7 +776,15 @@ function ProductForm({
   return (
     <div className={`${card} space-y-4`}>
       <div className="flex justify-between">
-        <h2 className="text-lg font-bold">{f.id ? "Edit product" : "Add product"}</h2>
+        <h2 className="text-lg font-bold">
+          {fashionMode
+            ? f.id
+              ? "Edit Fashion & Wear"
+              : "Add Fashion & Wear"
+            : f.id
+              ? "Edit product"
+              : "Add product"}
+        </h2>
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
@@ -800,6 +851,14 @@ function ProductForm({
           </div>
         </div>
       )}
+      <div className="rounded-lg border border-border p-3 space-y-3">
+        <h3 className="font-semibold">Product Options (Color & Size)</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {t("fashion_colors", "Available Colors (comma-separated)")}
+          {t("fashion_sizes", "Available Sizes (comma-separated)")}
+        </div>
+        <p className="text-sm text-muted-foreground">Example: Black, Red, Blue | S, M, L, XL</p>
+      </div>
       {isShoes && (
         <div className="rounded-lg border border-border p-3 space-y-3">
           <h3 className="font-semibold">Shoes Details</h3>
