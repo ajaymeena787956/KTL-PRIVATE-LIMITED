@@ -250,7 +250,7 @@ Continue developing this project in the [sjay editor](https://ajay.dev/projects/
 
 - **Ship faster**: describe what you want to build and handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into , ready for your next prompt.
 
 ## Development
 
