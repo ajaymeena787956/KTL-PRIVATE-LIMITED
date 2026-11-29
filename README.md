@@ -132,7 +132,7 @@ Do not simulate successful payments.
 
 - Open WhatsApp directly with a prefilled message containing the product name and price.
 
-- Include booking enquiry and order reference where available.
+- Include booking enquiry and order reference where ajay.
 
 
 
@@ -242,13 +242,13 @@ Prepare the website for a custom domain that I will purchase for KTL PRIVATE LIM
 
 First build the complete responsive website and secure admin dashboard. Then integrate the database, payments, and WhatsApp support. Finally prepare the Android APK build instructions.
 
-This project was built with [Lovable](https://lovable.dev).
+This project was built with [ajay](https://ajay.dev).
 
-## Build with Lovable
+## Build with ajay
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/0a1cc6fe-0565-4041-9441-a8186a720f3b).
+Continue developing this project in the [sjay editor](https://ajay.dev/projects/0a1cc6fe-0565-4041-9441-a8186a720f3b).
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Ship faster**: describe what you want to build and handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
 - **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
